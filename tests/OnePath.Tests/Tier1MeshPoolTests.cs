@@ -182,6 +182,33 @@ public class Tier1MeshPoolTests
     }
 
     [Fact]
+    public void SetOptions_WithSettingsUsedBefore_AllocatesNothing()
+    {
+        // A host switching an agent between a few settings instances (walking, running) must not allocate.
+        NavMesh nav = Level();
+        Crowd crowd = nav.CreateCrowd();
+        Agent agent = crowd.Add(new Vector3D(-11.5, 0, -11.5), Agent.Humanoid);
+        agent.SetDestination(new Vector3D(10, 0, 10));
+        AgentOptions walk = agent.Options;
+        AgentOptions run = walk with { MaxSpeed = 7, MaxAcceleration = 20 };
+        long allocated = AllocationProbe.SteadyState(() =>
+        {
+            for (int i = 0; i < 100; i++)
+            {
+                agent.SetOptions((i & 1) == 0 ? run : walk);
+            }
+        });
+        Assert.Equal(0, allocated);
+        Assert.Same(walk, agent.Options);
+
+        // A new instance with equal values gets its own follower settings and works the same.
+        AgentOptions alike = walk with { };
+        agent.SetOptions(alike);
+        Assert.Same(alike, agent.Options);
+        Assert.True(agent.HasPath);
+    }
+
+    [Fact]
     public void SetOptions_IsCarriedBySnapshotsAndKeepsHandlesOnRestore()
     {
         NavMesh nav = Level();

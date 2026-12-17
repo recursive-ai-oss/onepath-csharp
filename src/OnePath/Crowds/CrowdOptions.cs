@@ -1,4 +1,5 @@
 using System;
+using System.Runtime.CompilerServices;
 using RecursiveAI.OnePath.Crowds.Corridors;
 
 namespace RecursiveAI.OnePath;
@@ -82,8 +83,15 @@ public sealed record AgentOptions
     /// <summary>Look-ahead time of avoidance between agents for <see cref="Quality"/>.</summary>
     internal double TimeHorizon => Quality switch { AvoidanceQuality.Low => 1.5, AvoidanceQuality.Medium => 2.0, _ => 2.5 };
 
-    /// <summary>The follower settings this agent uses.</summary>
-    internal FollowerOptions ToFollowerOptions()
+    // The follower settings of each AgentOptions instance, made once. The record is immutable (`with` makes a new instance),
+    // so they never change, and Agent.SetOptions with an instance used before allocates nothing. Keyed by reference and held
+    // weakly: an entry goes when its AgentOptions is collected.
+    private static readonly ConditionalWeakTable<AgentOptions, FollowerOptions> s_followers = new();
+
+    /// <summary>The follower settings this agent uses; the same instance on every call.</summary>
+    internal FollowerOptions ToFollowerOptions() => s_followers.GetValue(this, static o => o.MakeFollowerOptions());
+
+    private FollowerOptions MakeFollowerOptions()
     {
         FollowerOptions f = Path ?? FollowerOptions.Humanoid;
         return f with
@@ -116,7 +124,7 @@ public sealed record AgentOptions
         ToFollowerOptions().Validate();
     }
 
-    private static void Check(string name, bool ok, object value, string rule)
+    private static void Check<T>(string name, bool ok, T value, string rule)
     {
         if (!ok)
         {
@@ -180,7 +188,7 @@ public sealed record CrowdOptions
         Check(nameof(MaxWallsAvoided), MaxWallsAvoided is >= 1 and <= 64, MaxWallsAvoided, "1 to 64");
     }
 
-    private static void Check(string name, bool ok, object value, string rule)
+    private static void Check<T>(string name, bool ok, T value, string rule)
     {
         if (!ok)
         {

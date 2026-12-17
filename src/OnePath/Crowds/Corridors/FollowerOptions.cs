@@ -137,7 +137,7 @@ public sealed record FollowerOptions
         Check(nameof(OffMeshMode), OffMeshMode is OffMeshMode.Automatic or OffMeshMode.Host, OffMeshMode, "Automatic or Host");
     }
 
-    private static void Check(string name, bool ok, object value, string rule)
+    private static void Check<T>(string name, bool ok, T value, string rule)
     {
         if (!ok)
         {

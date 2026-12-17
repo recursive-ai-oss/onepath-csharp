@@ -4,6 +4,10 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Fixed
+
+- **`Agent.SetOptions` allocated on every call** (about 1.8 KB), even with an `AgentOptions` instance it had been given before: validation boxed every checked value, and the follower settings were built twice. The `Validate` checks of `AgentOptions`, `CrowdOptions` and `FollowerOptions` no longer box, and an `AgentOptions` instance builds its follower settings once, so switching an agent between settings used before (walking and running) allocates nothing. Results and messages are unchanged.
+
 ## [1.2.0]
 
 Additions only: every 1.0 and 1.1 result and saved format is unchanged, and 1.0 and 1.1 data loads as before.
